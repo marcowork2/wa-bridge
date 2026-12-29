@@ -38,6 +38,7 @@ binaries for Linux, macOS and Windows.
 | `wa sync [-follow] [seconds]` | Receive messages, for a minute or until you stop it |
 | `wa chats [text]` | List chats, latest first |
 | `wa read <chat> [n]` | Show the last messages of a chat |
+| `wa search [-chat chat] [-n number] <text>` | Find messages in all chats, or in one |
 | `wa send <recipient> <text>` | Send a message |
 | `wa sendfile <recipient> <file> [caption]` | Send a photo (JPEG, PNG) or a document |
 | `wa media <chat> [n]` | Download the last photos and files of a chat |
