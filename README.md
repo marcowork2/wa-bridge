@@ -39,6 +39,7 @@ binaries for Linux, macOS and Windows.
 | `wa chats [text]` | List chats, latest first |
 | `wa read <chat> [n]` | Show the last messages of a chat |
 | `wa send <recipient> <text>` | Send a message |
+| `wa sendfile <recipient> <file> [caption]` | Send a photo (JPEG, PNG) or a document |
 | `wa logout` | Remove the link; stored messages stay |
 
 A chat is a name, a part of it, or a JID. If two chats match, `wa` lists them and
