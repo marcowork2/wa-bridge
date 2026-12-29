@@ -16,7 +16,7 @@
 | Somebody edits or deletes a message of another person | The archive compares the sender first |
 | The name of a chat, message or file points to another folder | Only letters, digits, spaces, `-` and `_` remain. An existing file is never replaced |
 | You send to the wrong person | A recipient is never a name, see [decision 3](architecture/decisions/0003-never-guess-a-recipient.md) |
-| A message tells an AI assistant what to do | The tools only read. The assistant is told that messages are data, but that is a request and no guarantee |
+| A message tells an AI assistant what to do | By default the tools only read. Sending works only to recipients that you named at the start, see [decision 5](architecture/decisions/0005-an-allowlist-for-assistants.md) |
 | A dependency or an action is replaced | Checksums in `go.sum`, actions pinned by commit, govulncheck |
 | A secret ends up in the repository | `.gitignore` for databases, gitleaks over the whole history |
 
