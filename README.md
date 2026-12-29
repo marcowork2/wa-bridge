@@ -30,6 +30,31 @@ wa read Sailing   # read one of them, offline
 No Go? The [releases](https://github.com/marcowork2/wa-bridge/releases) have
 binaries for Linux, macOS and Windows.
 
+### Try it without WhatsApp
+
+`wa demo` fills an empty folder with invented chats, so you can look around
+before you link your phone:
+
+```console
+$ export WA_DIR=/tmp/wa-demo
+$ wa demo
+invented chats added; try: wa chats
+$ wa chats
+Sailing | 31600000001-1700000000@g.us | 4 messages | last 2026-06-05 09:15
+Ada | 31600000001@s.whatsapp.net | 2 messages | last 2026-06-04 08:31
+Grace | 31600000002@s.whatsapp.net | 3 messages | last 2026-06-03 18:42
+$ wa read sailing 3
+== Sailing (31600000001-1700000000@g.us)
+[2026-06-05 09:12] Ada: Me! The wind is good on Sunday
+[2026-06-05 09:13] Ada: [photo] the new sail
+[2026-06-05 09:15] me: Count me in
+$ wa search sunday
+[2026-06-05 09:10] Sailing | Grace: Who is coming on Sunday?
+[2026-06-05 09:12] Sailing | Ada: Me! The wind is good on Sunday
+```
+
+A test runs these commands and compares the output with this page.
+
 ## Commands
 
 | Command | What it does |
@@ -44,6 +69,7 @@ binaries for Linux, macOS and Windows.
 | `wa media <chat> [n]` | Download the last photos and files of a chat |
 | `wa fetch [-gap] <chat> [n]` | Ask the phone for older messages, or for the latest ones that you missed |
 | `wa mcp` | Let an AI assistant read the archive |
+| `wa demo` | Fill an empty data folder with invented chats |
 | `wa logout` | Remove the link; stored messages stay |
 
 A chat is a name, a part of it, or a JID. If two chats match, `wa` lists them and
