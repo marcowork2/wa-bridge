@@ -81,6 +81,7 @@ func (a *App) sync(ctx context.Context, fs *flag.FlagSet, args []string) error {
 }
 
 func (a *App) chats(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	asJSON := jsonFlag(fs)
 	if err := parse(fs, args); err != nil {
 		return err
 	}
@@ -88,6 +89,9 @@ func (a *App) chats(ctx context.Context, fs *flag.FlagSet, args []string) error 
 		chats, err := store.Chats(ctx, strings.Join(fs.Args(), " "))
 		if err != nil {
 			return err
+		}
+		if *asJSON {
+			return a.printJSON(chats)
 		}
 		for _, c := range chats {
 			a.printf("%s | %s | %d messages | last %s\n", safetext.Line(c.Name), c.JID, c.Count, c.Last.Format(minute))
@@ -97,6 +101,7 @@ func (a *App) chats(ctx context.Context, fs *flag.FlagSet, args []string) error 
 }
 
 func (a *App) read(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	asJSON := jsonFlag(fs)
 	if err := parse(fs, args); err != nil {
 		return err
 	}
@@ -117,6 +122,9 @@ func (a *App) read(ctx context.Context, fs *flag.FlagSet, args []string) error {
 		if err != nil {
 			return err
 		}
+		if *asJSON {
+			return a.printJSON(ms)
+		}
 		a.printf("== %s (%s)\n", safetext.Line(chat.Name), chat.JID)
 		for _, m := range ms {
 			a.printf("[%s] %s: %s\n", m.Time.Format(minute), author(m), safetext.Block(m.Text))
@@ -126,6 +134,7 @@ func (a *App) read(ctx context.Context, fs *flag.FlagSet, args []string) error {
 }
 
 func (a *App) search(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	asJSON := jsonFlag(fs)
 	in := fs.String("chat", "", "search only this chat")
 	n := fs.Int("n", 30, "largest number of messages")
 	if err := parse(fs, args); err != nil {
@@ -147,6 +156,9 @@ func (a *App) search(ctx context.Context, fs *flag.FlagSet, args []string) error
 		ms, err := store.Search(ctx, text, jid, *n)
 		if err != nil {
 			return err
+		}
+		if *asJSON {
+			return a.printJSON(ms)
 		}
 		names, err := chatNames(ctx, store)
 		if err != nil {
