@@ -125,6 +125,53 @@ func (a *App) read(ctx context.Context, fs *flag.FlagSet, args []string) error {
 	})
 }
 
+func (a *App) search(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	in := fs.String("chat", "", "search only this chat")
+	n := fs.Int("n", 30, "largest number of messages")
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	text := strings.Join(fs.Args(), " ")
+	if text == "" || *n < 1 {
+		return usageError{"which text, and at least one message?"}
+	}
+	return a.withArchive(ctx, func(store *archive.Archive) error {
+		jid := ""
+		if *in != "" {
+			chat, err := store.FindChat(ctx, *in)
+			if err != nil {
+				return err
+			}
+			jid = chat.JID
+		}
+		ms, err := store.Search(ctx, text, jid, *n)
+		if err != nil {
+			return err
+		}
+		names, err := chatNames(ctx, store)
+		if err != nil {
+			return err
+		}
+		for _, m := range ms {
+			a.printf("[%s] %s | %s: %s\n", m.Time.Format(minute), names[m.Chat], author(m), safetext.Block(m.Text))
+		}
+		return nil
+	})
+}
+
+// chatNames gives every chat a name to print, or its JID.
+func chatNames(ctx context.Context, store *archive.Archive) (map[string]string, error) {
+	chats, err := store.Chats(ctx, "")
+	names := make(map[string]string, len(chats))
+	for _, c := range chats {
+		names[c.JID] = c.JID
+		if name := safetext.Line(c.Name); name != "" {
+			names[c.JID] = name
+		}
+	}
+	return names, err
+}
+
 func (a *App) send(ctx context.Context, fs *flag.FlagSet, args []string) error {
 	if err := parse(fs, args); err != nil {
 		return err

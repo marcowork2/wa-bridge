@@ -115,6 +115,10 @@ func TestOffline(t *testing.T) {
 		"chats filter": {[]string{"chats", "adam"}, "Adam | 2@s.whatsapp.net | 2 messages | last 2026-05-01 09:03\n"},
 		"read": {[]string{"read", "ada"}, "== Ada (1@s.whatsapp.net)\n" +
 			"[2026-05-01 09:00] Ada: hi\n    [2026-05-01 09:01] me: [2Jfake\n[2026-05-01 09:01] me: hello\n"},
+		"search": {[]string{"search", "he"}, "[2026-05-01 09:01] Ada | me: hello\n" +
+			"[2026-05-01 09:02] Adam | Adam: hey\n"},
+		"search in a chat": {[]string{"search", "-chat", "ada", "-n", "1", "h"}, "[2026-05-01 09:01] Ada | me: hello\n"},
+		"search, nothing":  {[]string{"search", "zebra"}, ""},
 		"read n": {[]string{"read", "2@s.whatsapp.net", "1"}, "== Adam (2@s.whatsapp.net)\n" +
 			"[2026-05-01 09:03] 2@s.whatsapp.net: no name\n"},
 	} {
@@ -184,16 +188,18 @@ func TestMistakes(t *testing.T) {
 		code int
 		want string
 	}{
-		"nothing":       {nil, exitUsage, "usage: wa <command>"},
-		"unknown":       {[]string{"fly"}, exitUsage, `unknown command "fly"`},
-		"bad option":    {[]string{"chats", "-x"}, exitUsage, "usage: wa chats"},
-		"no chat":       {[]string{"read"}, exitUsage, "which chat?"},
-		"bad number":    {[]string{"read", "ada", "0"}, exitUsage, "not a positive number"},
-		"bad seconds":   {[]string{"sync", "x"}, exitUsage, "not a positive number"},
-		"no text":       {[]string{"send", "+31600000001"}, exitUsage, "what is the text"},
-		"unknown chat":  {[]string{"read", "zoe"}, exitFailure, "no chat matches"},
-		"two chats":     {[]string{"read", "ad"}, exitFailure, "Adam | 2@s.whatsapp.net"},
-		"name, not JID": {[]string{"send", "Ada", "hi"}, exitFailure, "not a recipient"},
+		"nothing":        {nil, exitUsage, "usage: wa <command>"},
+		"unknown":        {[]string{"fly"}, exitUsage, `unknown command "fly"`},
+		"bad option":     {[]string{"chats", "-x"}, exitUsage, "usage: wa chats"},
+		"no chat":        {[]string{"read"}, exitUsage, "which chat?"},
+		"bad number":     {[]string{"read", "ada", "0"}, exitUsage, "not a positive number"},
+		"bad seconds":    {[]string{"sync", "x"}, exitUsage, "not a positive number"},
+		"search nothing": {[]string{"search"}, exitUsage, "which text"},
+		"search nowhere": {[]string{"search", "-chat", "zoe", "x"}, exitFailure, "no chat matches"},
+		"no text":        {[]string{"send", "+31600000001"}, exitUsage, "what is the text"},
+		"unknown chat":   {[]string{"read", "zoe"}, exitFailure, "no chat matches"},
+		"two chats":      {[]string{"read", "ad"}, exitFailure, "Adam | 2@s.whatsapp.net"},
+		"name, not JID":  {[]string{"send", "Ada", "hi"}, exitFailure, "not a recipient"},
 	} {
 		link := &fakeLink{}
 		if got := run(t, dir, link, tc.args...); got.code != tc.code || !strings.Contains(got.err, tc.want) || len(link.calls) != 0 {
