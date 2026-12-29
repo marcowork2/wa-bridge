@@ -1,0 +1,12 @@
+bin/
+dist/
+coverage.out
+graphify-out/
+.DS_Store
+
+# The link with a phone and its messages: never in a repository.
+*.db
+*.db-*
+/media/
+*.png
+!/docs/assets/*.png
