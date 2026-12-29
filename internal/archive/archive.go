@@ -221,6 +221,15 @@ func (a *Archive) Latest(ctx context.Context, chat string, limit int) ([]Message
 	return a.oldestFirst(ctx, columns+`where chat = ? order by ts desc, rowid desc limit ?`, chat, limit)
 }
 
+// Search returns the last limit messages that contain text, oldest first. An
+// empty chat means all chats. Case is ignored for the letters a to z.
+func (a *Archive) Search(ctx context.Context, text, chat string, limit int) ([]Message, error) {
+	pattern := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(text) + "%"
+	return a.oldestFirst(ctx, columns+
+		`where text like ? escape '\' and (? = '' or chat = ?) order by ts desc, rowid desc limit ?`,
+		pattern, chat, chat, limit)
+}
+
 // WithMedia returns the last limit messages of a chat that have media, newest
 // first.
 func (a *Archive) WithMedia(ctx context.Context, chat string, limit int) ([]Message, error) {

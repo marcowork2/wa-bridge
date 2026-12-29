@@ -107,6 +107,11 @@ func TestLatest(t *testing.T) {
 	}{
 		"latest":        {func() ([]Message, error) { return a.Latest(ctx, ada, 10) }, []string{"1", "2"}},
 		"latest limit":  {func() ([]Message, error) { return a.Latest(ctx, ada, 1) }, []string{"2"}},
+		"search case":   {func() ([]Message, error) { return a.Search(ctx, "GOOD", "", 10) }, []string{"2", "4"}},
+		"search chat":   {func() ([]Message, error) { return a.Search(ctx, "good", group, 10) }, []string{"4"}},
+		"search limit":  {func() ([]Message, error) { return a.Search(ctx, "good", "", 1) }, []string{"4"}},
+		"percent":       {func() ([]Message, error) { return a.Search(ctx, "%", "", 10) }, []string{"1"}},
+		"underscore":    {func() ([]Message, error) { return a.Search(ctx, "_", "", 10) }, []string{}},
 		"with media":    {func() ([]Message, error) { return a.WithMedia(ctx, adam, 10) }, []string{"3"}},
 		"without media": {func() ([]Message, error) { return a.WithMedia(ctx, ada, 10) }, []string{}},
 	} {
