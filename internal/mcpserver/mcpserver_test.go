@@ -59,7 +59,7 @@ func call(t *testing.T, cs *mcp.ClientSession, tool string, args map[string]any)
 }
 
 func TestToolsAreReadOnlyAndExplained(t *testing.T) {
-	cs := connect(t, New("test", filled(t)))
+	cs := connect(t, New("test", filled(t), nil))
 	list, err := cs.ListTools(t.Context(), nil)
 	if err != nil || len(list.Tools) != 3 {
 		t.Fatalf("got %d tools, %v", len(list.Tools), err)
@@ -76,7 +76,7 @@ func TestToolsAreReadOnlyAndExplained(t *testing.T) {
 }
 
 func TestTools(t *testing.T) {
-	cs := connect(t, New("test", filled(t)))
+	cs := connect(t, New("test", filled(t), nil))
 	for name, tt := range map[string]struct {
 		tool string
 		args map[string]any
@@ -99,7 +99,7 @@ func TestTools(t *testing.T) {
 
 func TestMistakesAreExplained(t *testing.T) {
 	a := filled(t)
-	cs := connect(t, New("test", a))
+	cs := connect(t, New("test", a, nil))
 	for want, tt := range map[string]struct {
 		tool string
 		args map[string]any

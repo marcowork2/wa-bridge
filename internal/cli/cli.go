@@ -72,7 +72,7 @@ func commands() []command {
 		{"sendfile", "<recipient> <file> [caption]", "send a photo or a document", (*App).sendFile},
 		{"media", "<chat> [n]", "download the last n photos and files (default 10)", (*App).media},
 		{"fetch", "[-gap] <chat> [n]", "ask the phone for n older messages (default 50)", (*App).fetch},
-		{"mcp", "", "let an AI assistant read the archive, over MCP", (*App).serveMCP},
+		{"mcp", "[-allow-send recipient]", "let an AI assistant read the archive, over MCP", (*App).serveMCP},
 		{"logout", "", "remove the link; stored messages stay", (*App).logout},
 		{"version", "", "show the version", (*App).version},
 	}
