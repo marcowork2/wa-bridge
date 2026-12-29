@@ -43,7 +43,7 @@ type fake struct {
 
 	onConnect func()
 
-	connectErr, sendErr, uploadErr, qrErr error
+	connectErr, sendErr, uploadErr, downloadErr, qrErr error
 
 	open      int
 	sent      []*waE2E.Message
@@ -98,6 +98,10 @@ func (f *fake) SendMessage(_ context.Context, _ types.JID, m *waE2E.Message, _ .
 
 func (f *fake) Upload(context.Context, []byte, whatsmeow.MediaType) (whatsmeow.UploadResponse, error) {
 	return whatsmeow.UploadResponse{URL: "u"}, f.uploadErr
+}
+
+func (f *fake) Download(context.Context, whatsmeow.DownloadableMessage) ([]byte, error) {
+	return []byte("data"), f.downloadErr
 }
 
 type fakeDevice struct{ linked bool }
