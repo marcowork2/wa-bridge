@@ -41,6 +41,7 @@ binaries for Linux, macOS and Windows.
 | `wa send <recipient> <text>` | Send a message |
 | `wa sendfile <recipient> <file> [caption]` | Send a photo (JPEG, PNG) or a document |
 | `wa media <chat> [n]` | Download the last photos and files of a chat |
+| `wa fetch [-gap] <chat> [n]` | Ask the phone for older messages, or for the latest ones that you missed |
 | `wa logout` | Remove the link; stored messages stay |
 
 A chat is a name, a part of it, or a JID. If two chats match, `wa` lists them and
