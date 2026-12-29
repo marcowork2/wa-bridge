@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.mau.fi/whatsmeow/types"
 
 	"github.com/marcowork2/wa-bridge/internal/archive"
@@ -51,6 +52,8 @@ type App struct {
 	LogLevel string
 	// OpenLink replaces the real WhatsApp session in tests.
 	OpenLink func(context.Context, *archive.Archive) (Link, func() error, error)
+	// MCPTransport replaces standard input and output in tests.
+	MCPTransport mcp.Transport
 }
 
 type command struct {
@@ -69,6 +72,7 @@ func commands() []command {
 		{"sendfile", "<recipient> <file> [caption]", "send a photo or a document", (*App).sendFile},
 		{"media", "<chat> [n]", "download the last n photos and files (default 10)", (*App).media},
 		{"fetch", "[-gap] <chat> [n]", "ask the phone for n older messages (default 50)", (*App).fetch},
+		{"mcp", "", "let an AI assistant read the archive, over MCP", (*App).serveMCP},
 		{"logout", "", "remove the link; stored messages stay", (*App).logout},
 		{"version", "", "show the version", (*App).version},
 	}
