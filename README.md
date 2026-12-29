@@ -87,7 +87,17 @@ Add it to a client that reads an `mcpServers` block:
 | `whatsapp_read` | The last messages of one chat |
 | `whatsapp_search` | Find a word in all chats, or in one |
 
-The assistant can only read. What it reads goes to the company behind it, also
+The assistant can only read. To let it send as well, name each recipient:
+
+```json
+"args": ["mcp", "-allow-send", "me"]
+```
+
+`wa` refuses every other recipient, because a message from a stranger could tell
+the assistant to forward your chats. [Decision 5](docs/architecture/decisions/0005-an-allowlist-for-assistants.md)
+explains this.
+
+What the assistant reads goes to the company behind it, also
 the words of the people you talk to, so think before you connect one.
 
 ## Your data
