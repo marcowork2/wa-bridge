@@ -30,6 +30,7 @@ type Client interface {
 	GetQRChannel(context.Context) (<-chan whatsmeow.QRChannelItem, error)
 	ParseWebMessage(types.JID, *waWeb.WebMessageInfo) (*events.Message, error)
 	SendMessage(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
+	Upload(context.Context, []byte, whatsmeow.MediaType) (whatsmeow.UploadResponse, error)
 }
 
 // Device knows the linked account and its address book.
