@@ -1,4 +1,99 @@
-# wa-bridge
+<p align="center"><img src="docs/assets/banner.svg" alt="wa-bridge: WhatsApp in your terminal, messages on your own machine" width="100%"></p>
 
-WhatsApp in your terminal. Work in progress: see the
+<p align="center">
+  <a href="https://github.com/marcowork2/wa-bridge/actions/workflows/ci.yml"><img src="https://github.com/marcowork2/wa-bridge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/marcowork2/wa-bridge/actions/workflows/codeql.yml"><img src="https://github.com/marcowork2/wa-bridge/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://github.com/marcowork2/wa-bridge/releases/latest"><img src="https://img.shields.io/github/v/release/marcowork2/wa-bridge" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+
+`wa` links to your phone like WhatsApp Web does. It keeps your messages in a
+local SQLite database, so you can read them offline and use them in scripts.
+There is no server in between and no account to create.
+
+> [!WARNING]
+> This is an unofficial client, built on
+> [whatsmeow](https://github.com/tulir/whatsmeow). WhatsApp does not allow such
+> clients and can block an account that uses one. Use it for your own chats, at
+> your own risk, and never for bulk messages.
+
+## Quick start
+
+```bash
+go install github.com/marcowork2/wa-bridge/cmd/wa@latest
+
+wa login          # scan the QR code with your phone
+wa chats          # list your chats
+wa read Sailing   # read one of them, offline
+```
+
+No Go? The [releases](https://github.com/marcowork2/wa-bridge/releases) have
+binaries for Linux, macOS and Windows.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `wa login [-png file]` | Link a phone with a QR code |
+| `wa sync [-follow] [seconds]` | Receive messages, for a minute or until you stop it |
+| `wa chats [text]` | List chats, latest first |
+| `wa read <chat> [n]` | Show the last messages of a chat |
+| `wa send <recipient> <text>` | Send a message |
+| `wa logout` | Remove the link; stored messages stay |
+
+A chat is a name, a part of it, or a JID. If two chats match, `wa` lists them and
+stops. A recipient is stricter: `me`, a number such as `+31612345678`, or a JID.
+A name is refused, because a message to the wrong person cannot be called back.
+
+## Your data
+
+Everything is in one folder, which only your user can open:
+
+| File | Content |
+| --- | --- |
+| `wa.db` | The keys of the link. **Who has this file can read and send as you** |
+| `messages.db` | Your messages |
+
+`wa help` shows where the folder is. `WA_DIR` moves it, and `WA_LOG=DEBUG` shows
+what the library does. Use a link on one machine at a time: WhatsApp delivers
+every message once per link.
+
+The database is not encrypted, so rely on the encryption of your disk. The
+[threat model](docs/threat-model.md) says what is protected and what is not.
+
+## How it works
+
+```mermaid
+flowchart LR
+  phone([Your phone]) <-->|end-to-end encrypted| wa
+  subgraph machine [Your machine]
+    wa[wa] --> keys[(wa.db)]
+    wa --> messages[(messages.db)]
+    messages --> terminal[Terminal and scripts]
+  end
+```
+
+[Architecture](docs/architecture.md) explains the packages, and the
+[decision records](docs/architecture/decisions) explain the choices.
+
+## How it is built
+
+Every change starts as a story and passes one required check, `quality-gate`:
+
+| Gate | Tool |
+| --- | --- |
+| Style and static analysis | golangci-lint with gosec |
+| Tests in random order with the race detector, at least 90% coverage | `go test` |
+| Tests on macOS and Windows | GitHub Actions matrix |
+| Fuzzing of everything that cleans text from strangers | Go fuzzing |
+| Known vulnerabilities, secrets in the history | govulncheck, gitleaks |
+| Workflow correctness and security | actionlint, zizmor |
+
+The tests play WhatsApp themselves, so they need no account and no network. See
+[way of working](docs/way-of-working.md), [contributing](CONTRIBUTING.md) and the
 [open stories](https://github.com/marcowork2/wa-bridge/issues).
+
+## License
+
+[MIT](LICENSE). The whatsmeow library has its own license, MPL-2.0. This project
+is not affiliated with or endorsed by WhatsApp or Meta.
