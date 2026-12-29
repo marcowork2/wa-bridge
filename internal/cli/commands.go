@@ -49,12 +49,12 @@ func (a *App) showQR(code, png string) error {
 		return err
 	}
 	if png != "" {
-		const size, onlyOwner = 512, 0o600
+		const size = 512
 		data, err := qr.PNG(size)
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(png, data, onlyOwner); err != nil {
+		if err := os.WriteFile(png, data, onlyOwnerFile); err != nil {
 			return err
 		}
 	}

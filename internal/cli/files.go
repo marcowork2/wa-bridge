@@ -11,10 +11,17 @@ import (
 
 	"github.com/marcowork2/wa-bridge/internal/archive"
 	"github.com/marcowork2/wa-bridge/internal/content"
+	"github.com/marcowork2/wa-bridge/internal/safetext"
 )
 
 // maxFile is the largest file to send. The whole file is encrypted in memory.
 const maxFile = 100 << 20
+
+// Rights of new folders and files.
+const (
+	onlyOwnerDir  = 0o700
+	onlyOwnerFile = 0o600
+)
 
 func (a *App) sendFile(ctx context.Context, fs *flag.FlagSet, args []string) error {
 	if err := parse(fs, args); err != nil {
@@ -60,4 +67,66 @@ func load(path string) (content.File, error) {
 		return content.File{}, err
 	}
 	return content.File{Name: filepath.Base(path), Data: data}, nil
+}
+
+func (a *App) media(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if fs.NArg() == 0 {
+		return usageError{"which chat?"}
+	}
+	const defaultFiles = 10
+	n, err := count(fs.Arg(1), defaultFiles)
+	if err != nil {
+		return err
+	}
+	return a.withLink(ctx, func(link Link, store *archive.Archive) error {
+		chat, err := store.FindChat(ctx, fs.Arg(0))
+		if err != nil {
+			return err
+		}
+		ms, err := store.WithMedia(ctx, chat.JID, n)
+		if err != nil {
+			return err
+		}
+		if len(ms) == 0 {
+			return errors.New("the archive has no media of this chat")
+		}
+		dir := filepath.Join(a.Dir, "media", mediaFolder(chat))
+		if err := os.MkdirAll(dir, onlyOwnerDir); err != nil {
+			return err
+		}
+		return link.Download(ctx, ms, func(m archive.Message, ext string, data []byte) error {
+			return a.store(dir, m, ext, data)
+		})
+	})
+}
+
+// mediaFolder has the name for people and the JID, because two chats can have
+// the same name.
+func mediaFolder(c archive.Chat) string {
+	id := safetext.FileName(c.JID, "chat")
+	return strings.TrimSpace(safetext.FileName(c.Name, "") + " " + id)
+}
+
+// store writes one file. The sender chose the ID of the message, so it is
+// cleaned as well. A file that exists is kept.
+func (a *App) store(dir string, m archive.Message, ext string, data []byte) error {
+	name := m.Time.Format("2006-01-02_150405") + "_" + safetext.FileName(m.ID, "message") + ext
+	path := filepath.Join(dir, name)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, onlyOwnerFile) //nolint:gosec // every part of the name was cleaned
+	if errors.Is(err, os.ErrExist) {
+		a.printf("kept %s\n", path)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err := errors.Join(err, f.Close()); err != nil {
+		return errors.Join(err, os.Remove(path)) // half a file would be kept next time
+	}
+	a.printf("saved %s\n", path)
+	return nil
 }

@@ -37,6 +37,7 @@ type Link interface {
 	Recipient(to string) (types.JID, error)
 	SendText(ctx context.Context, to types.JID, text string) (string, error)
 	SendFile(ctx context.Context, to types.JID, f content.File) (string, error)
+	Download(ctx context.Context, ms []archive.Message, store func(m archive.Message, ext string, data []byte) error) error
 	Logout(ctx context.Context) error
 }
 
@@ -64,6 +65,7 @@ func commands() []command {
 		{"read", "<chat> [n]", "show the last n messages (default 30)", (*App).read},
 		{"send", "<recipient> <text>", "send a message", (*App).send},
 		{"sendfile", "<recipient> <file> [caption]", "send a photo or a document", (*App).sendFile},
+		{"media", "<chat> [n]", "download the last n photos and files (default 10)", (*App).media},
 		{"logout", "", "remove the link; stored messages stay", (*App).logout},
 		{"version", "", "show the version", (*App).version},
 	}
@@ -144,8 +146,7 @@ func (a *App) warnf(format string, args ...any)  { _, _ = fmt.Fprintf(a.Err, for
 
 // withArchive runs fn with the stored messages. It needs no network.
 func (a *App) withArchive(ctx context.Context, fn func(*archive.Archive) error) error {
-	const onlyOwner = 0o700
-	if err := os.MkdirAll(a.Dir, onlyOwner); err != nil {
+	if err := os.MkdirAll(a.Dir, onlyOwnerDir); err != nil {
 		return fmt.Errorf("make the data folder: %w", err)
 	}
 	store, err := archive.Open(ctx, filepath.Join(a.Dir, ArchiveFile))
