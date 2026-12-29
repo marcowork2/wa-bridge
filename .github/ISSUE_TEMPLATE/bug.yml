@@ -1,0 +1,13 @@
+name: Bug
+description: Something does not work
+labels: [bug, needs-refinement]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: The command and its output. Remove names, numbers and messages first }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What you expected }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Version, description: "Output of wa version" }
+    validations: { required: true }
