@@ -36,9 +36,9 @@ binaries for Linux, macOS and Windows.
 | --- | --- |
 | `wa login [-png file]` | Link a phone with a QR code |
 | `wa sync [-follow] [seconds]` | Receive messages, for a minute or until you stop it |
-| `wa chats [text]` | List chats, latest first |
-| `wa read <chat> [n]` | Show the last messages of a chat |
-| `wa search [-chat chat] [-n number] <text>` | Find messages in all chats, or in one |
+| `wa chats [-json] [text]` | List chats, latest first |
+| `wa read [-json] <chat> [n]` | Show the last messages of a chat |
+| `wa search [-json] [-chat chat] [-n number] <text>` | Find messages in all chats, or in one |
 | `wa send <recipient> <text>` | Send a message |
 | `wa sendfile <recipient> <file> [caption]` | Send a photo (JPEG, PNG) or a document |
 | `wa media <chat> [n]` | Download the last photos and files of a chat |
@@ -48,6 +48,22 @@ binaries for Linux, macOS and Windows.
 A chat is a name, a part of it, or a JID. If two chats match, `wa` lists them and
 stops. A recipient is stricter: `me`, a number such as `+31612345678`, or a JID.
 A name is refused, because a message to the wrong person cannot be called back.
+
+## In scripts
+
+`-json` prints a list, also when nothing was found. Answers go to standard output
+and messages about the work to standard error.
+
+```bash
+# How many messages did every chat get?
+wa chats -json | jq -r '.[] | "\(.messages)\t\(.name)"'
+
+# Send yourself the result of a job
+make backup && wa send me "The backup is done"
+```
+
+Exit code 0 means that it worked, 1 that it failed, and 2 that the command line
+is wrong.
 
 ## Your data
 
