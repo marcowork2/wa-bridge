@@ -1,0 +1,177 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	qrcode "github.com/skip2/go-qrcode"
+
+	"github.com/marcowork2/wa-bridge/internal/archive"
+	"github.com/marcowork2/wa-bridge/internal/safetext"
+)
+
+const minute = "2006-01-02 15:04"
+
+func (a *App) version(_ context.Context, fs *flag.FlagSet, args []string) error {
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	a.printf("%s\n", a.Version)
+	return nil
+}
+
+func (a *App) login(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	png := fs.String("png", "", "also write the QR code to this file")
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	const history = 2 * time.Minute // the first delivery comes in parts
+	err := a.withLink(ctx, func(link Link, _ *archive.Archive) error {
+		return link.Login(ctx, history, func(code string) error { return a.showQR(code, *png) })
+	})
+	if *png != "" {
+		if e := os.Remove(*png); e != nil && !errors.Is(e, os.ErrNotExist) {
+			err = errors.Join(err, e)
+		}
+	}
+	return err
+}
+
+func (a *App) showQR(code, png string) error {
+	qr, err := qrcode.New(code, qrcode.Low)
+	if err != nil {
+		return err
+	}
+	if png != "" {
+		const size, onlyOwner = 512, 0o600
+		data, err := qr.PNG(size)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(png, data, onlyOwner); err != nil {
+			return err
+		}
+	}
+	a.printf("%s\nOn your phone: WhatsApp > Settings > Linked devices > Link a device\n", qr.ToSmallString(false))
+	return nil
+}
+
+func (a *App) sync(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	follow := fs.Bool("follow", false, "keep receiving until you press Ctrl-C")
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	const defaultSeconds = 60
+	seconds, err := count(fs.Arg(0), defaultSeconds)
+	if err != nil {
+		return err
+	}
+	if *follow {
+		seconds = 0
+	}
+	return a.withLink(ctx, func(link Link, _ *archive.Archive) error {
+		return link.Sync(ctx, time.Duration(seconds)*time.Second)
+	})
+}
+
+func (a *App) chats(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	return a.withArchive(ctx, func(store *archive.Archive) error {
+		chats, err := store.Chats(ctx, strings.Join(fs.Args(), " "))
+		if err != nil {
+			return err
+		}
+		for _, c := range chats {
+			a.printf("%s | %s | %d messages | last %s\n", safetext.Line(c.Name), c.JID, c.Count, c.Last.Format(minute))
+		}
+		return nil
+	})
+}
+
+func (a *App) read(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if fs.NArg() == 0 {
+		return usageError{"which chat?"}
+	}
+	const defaultMessages = 30
+	n, err := count(fs.Arg(1), defaultMessages)
+	if err != nil {
+		return err
+	}
+	return a.withArchive(ctx, func(store *archive.Archive) error {
+		chat, err := store.FindChat(ctx, fs.Arg(0))
+		if err != nil {
+			return err
+		}
+		ms, err := store.Latest(ctx, chat.JID, n)
+		if err != nil {
+			return err
+		}
+		a.printf("== %s (%s)\n", safetext.Line(chat.Name), chat.JID)
+		for _, m := range ms {
+			a.printf("[%s] %s: %s\n", m.Time.Format(minute), author(m), safetext.Block(m.Text))
+		}
+		return nil
+	})
+}
+
+func (a *App) send(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if fs.NArg() < 2 {
+		return usageError{"who gets the message, and what is the text?"}
+	}
+	return a.withLink(ctx, func(link Link, _ *archive.Archive) error {
+		to, err := link.Recipient(fs.Arg(0))
+		if err != nil {
+			return err
+		}
+		id, err := link.SendText(ctx, to, strings.Join(fs.Args()[1:], " "))
+		if err != nil {
+			return err
+		}
+		a.printf("sent to %s, id %s\n", to, id)
+		return nil
+	})
+}
+
+func (a *App) logout(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	return a.withLink(ctx, func(link Link, _ *archive.Archive) error { return link.Logout(ctx) })
+}
+
+// author returns the name to print before a message.
+func author(m archive.Message) string {
+	if m.FromMe {
+		return "me"
+	}
+	if name := safetext.Line(m.PushName); name != "" {
+		return name
+	}
+	return m.Sender
+}
+
+// count reads an optional positive number.
+func count(s string, fallback int) (int, error) {
+	if s == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 1 {
+		return 0, usageError{fmt.Sprintf("%q is not a positive number", s)}
+	}
+	return n, nil
+}
