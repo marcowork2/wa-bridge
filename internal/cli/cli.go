@@ -73,6 +73,7 @@ func commands() []command {
 		{"media", "<chat> [n]", "download the last n photos and files (default 10)", (*App).media},
 		{"fetch", "[-gap] <chat> [n]", "ask the phone for n older messages (default 50)", (*App).fetch},
 		{"mcp", "[-allow-send recipient]", "let an AI assistant read the archive, over MCP", (*App).serveMCP},
+		{"demo", "", "fill an empty data folder with invented chats", (*App).demo},
 		{"logout", "", "remove the link; stored messages stay", (*App).logout},
 		{"version", "", "show the version", (*App).version},
 	}
