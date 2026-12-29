@@ -25,6 +25,7 @@ flowchart TD
 | `content` | From a WhatsApp message to plain text |
 | `archive` | Messages in SQLite, and finding a chat |
 | `mcpserver` | Offers the archive to an AI assistant |
+| `demo` | Invented chats |
 | `safetext` | Makes text from other people safe to print |
 | `sqlitefile` | Opens databases that only the owner can read |
 
