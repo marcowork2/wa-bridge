@@ -40,6 +40,7 @@ binaries for Linux, macOS and Windows.
 | `wa read <chat> [n]` | Show the last messages of a chat |
 | `wa send <recipient> <text>` | Send a message |
 | `wa sendfile <recipient> <file> [caption]` | Send a photo (JPEG, PNG) or a document |
+| `wa media <chat> [n]` | Download the last photos and files of a chat |
 | `wa logout` | Remove the link; stored messages stay |
 
 A chat is a name, a part of it, or a JID. If two chats match, `wa` lists them and
@@ -54,6 +55,7 @@ Everything is in one folder, which only your user can open:
 | --- | --- |
 | `wa.db` | The keys of the link. **Who has this file can read and send as you** |
 | `messages.db` | Your messages |
+| `media/` | Downloaded photos and files, one folder per chat |
 
 `wa help` shows where the folder is. `WA_DIR` moves it, and `WA_LOG=DEBUG` shows
 what the library does. Use a link on one machine at a time: WhatsApp delivers
