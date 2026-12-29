@@ -105,8 +105,10 @@ func TestLatest(t *testing.T) {
 		get  func() ([]Message, error)
 		want []string
 	}{
-		"latest":       {func() ([]Message, error) { return a.Latest(ctx, ada, 10) }, []string{"1", "2"}},
-		"latest limit": {func() ([]Message, error) { return a.Latest(ctx, ada, 1) }, []string{"2"}},
+		"latest":        {func() ([]Message, error) { return a.Latest(ctx, ada, 10) }, []string{"1", "2"}},
+		"latest limit":  {func() ([]Message, error) { return a.Latest(ctx, ada, 1) }, []string{"2"}},
+		"with media":    {func() ([]Message, error) { return a.WithMedia(ctx, adam, 10) }, []string{"3"}},
+		"without media": {func() ([]Message, error) { return a.WithMedia(ctx, ada, 10) }, []string{}},
 	} {
 		got, err := tc.get()
 		if err != nil || !slices.Equal(ids(got), tc.want) {

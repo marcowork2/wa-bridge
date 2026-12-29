@@ -221,6 +221,13 @@ func (a *Archive) Latest(ctx context.Context, chat string, limit int) ([]Message
 	return a.oldestFirst(ctx, columns+`where chat = ? order by ts desc, rowid desc limit ?`, chat, limit)
 }
 
+// WithMedia returns the last limit messages of a chat that have media, newest
+// first.
+func (a *Archive) WithMedia(ctx context.Context, chat string, limit int) ([]Message, error) {
+	return a.query(ctx, columns+
+		`where chat = ? and raw is not null order by ts desc, rowid desc limit ?`, chat, limit)
+}
+
 func (a *Archive) oldestFirst(ctx context.Context, q string, args ...any) ([]Message, error) {
 	m, err := a.query(ctx, q, args...)
 	for i, j := 0, len(m)-1; i < j; i, j = i+1, j-1 {
