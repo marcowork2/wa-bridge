@@ -43,6 +43,7 @@ binaries for Linux, macOS and Windows.
 | `wa sendfile <recipient> <file> [caption]` | Send a photo (JPEG, PNG) or a document |
 | `wa media <chat> [n]` | Download the last photos and files of a chat |
 | `wa fetch [-gap] <chat> [n]` | Ask the phone for older messages, or for the latest ones that you missed |
+| `wa mcp` | Let an AI assistant read the archive |
 | `wa logout` | Remove the link; stored messages stay |
 
 A chat is a name, a part of it, or a JID. If two chats match, `wa` lists them and
@@ -64,6 +65,30 @@ make backup && wa send me "The backup is done"
 
 Exit code 0 means that it worked, 1 that it failed, and 2 that the command line
 is wrong.
+
+## With an AI assistant
+
+`wa mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io).
+Add it to a client that reads an `mcpServers` block:
+
+```json
+{
+  "mcpServers": {
+    "whatsapp": { "command": "wa", "args": ["mcp"] }
+  }
+}
+```
+
+> When did Ada want to go sailing?
+
+| Tool | What it does |
+| --- | --- |
+| `whatsapp_chats` | Find a chat |
+| `whatsapp_read` | The last messages of one chat |
+| `whatsapp_search` | Find a word in all chats, or in one |
+
+The assistant can only read. What it reads goes to the company behind it, also
+the words of the people you talk to, so think before you connect one.
 
 ## Your data
 

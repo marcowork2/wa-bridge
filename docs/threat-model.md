@@ -16,6 +16,7 @@
 | Somebody edits or deletes a message of another person | The archive compares the sender first |
 | The name of a chat, message or file points to another folder | Only letters, digits, spaces, `-` and `_` remain. An existing file is never replaced |
 | You send to the wrong person | A recipient is never a name, see [decision 3](architecture/decisions/0003-never-guess-a-recipient.md) |
+| A message tells an AI assistant what to do | The tools only read. The assistant is told that messages are data, but that is a request and no guarantee |
 | A dependency or an action is replaced | Checksums in `go.sum`, actions pinned by commit, govulncheck |
 | A secret ends up in the repository | `.gitignore` for databases, gitleaks over the whole history |
 
@@ -24,6 +25,7 @@
 - **Malware or an administrator on your machine.** They can read everything you
   can read.
 - **A stolen disk without encryption.** The databases are not encrypted.
+- **What an AI assistant reads.** It goes to the company behind the assistant.
 - **Your account status.** WhatsApp can block unofficial clients.
 - **Messages deleted by an administrator of a group.** They stay in the archive,
   because the sender is somebody else.

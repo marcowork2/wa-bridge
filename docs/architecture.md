@@ -8,6 +8,8 @@ flowchart TD
   cli --> session[internal/session]
   cli --> archive[internal/archive]
   cli --> safetext[internal/safetext]
+  cli --> mcpserver[internal/mcpserver]
+  mcpserver --> archive
   session --> content[internal/content]
   session --> archive
   session --> whatsmeow[[whatsmeow]]
@@ -22,6 +24,7 @@ flowchart TD
 | `session` | The link with the phone: connect, receive, send |
 | `content` | From a WhatsApp message to plain text |
 | `archive` | Messages in SQLite, and finding a chat |
+| `mcpserver` | Offers the archive to an AI assistant |
 | `safetext` | Makes text from other people safe to print |
 | `sqlitefile` | Opens databases that only the owner can read |
 
