@@ -15,6 +15,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 
 	"github.com/marcowork2/wa-bridge/internal/archive"
+	"github.com/marcowork2/wa-bridge/internal/content"
 	"github.com/marcowork2/wa-bridge/internal/safetext"
 	"github.com/marcowork2/wa-bridge/internal/session"
 )
@@ -35,6 +36,7 @@ type Link interface {
 	Sync(ctx context.Context, d time.Duration) error
 	Recipient(to string) (types.JID, error)
 	SendText(ctx context.Context, to types.JID, text string) (string, error)
+	SendFile(ctx context.Context, to types.JID, f content.File) (string, error)
 	Logout(ctx context.Context) error
 }
 
@@ -61,6 +63,7 @@ func commands() []command {
 		{"chats", "[text]", "list chats, latest first", (*App).chats},
 		{"read", "<chat> [n]", "show the last n messages (default 30)", (*App).read},
 		{"send", "<recipient> <text>", "send a message", (*App).send},
+		{"sendfile", "<recipient> <file> [caption]", "send a photo or a document", (*App).sendFile},
 		{"logout", "", "remove the link; stored messages stay", (*App).logout},
 		{"version", "", "show the version", (*App).version},
 	}

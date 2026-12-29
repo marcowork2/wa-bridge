@@ -13,6 +13,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 
 	"github.com/marcowork2/wa-bridge/internal/archive"
+	"github.com/marcowork2/wa-bridge/internal/content"
 	"github.com/marcowork2/wa-bridge/internal/session"
 )
 
@@ -39,6 +40,10 @@ func (f *fakeLink) Recipient(to string) (types.JID, error) { return session.Pars
 
 func (f *fakeLink) SendText(_ context.Context, to types.JID, text string) (string, error) {
 	return "ID1", f.call("send " + to.User + " " + text)
+}
+
+func (f *fakeLink) SendFile(_ context.Context, to types.JID, file content.File) (string, error) {
+	return "ID2", f.call("file " + to.User + " " + file.Name + " " + file.Caption + " " + string(file.Data))
 }
 
 func (f *fakeLink) Logout(context.Context) error { return f.call("logout") }
