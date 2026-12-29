@@ -38,6 +38,7 @@ type Link interface {
 	SendText(ctx context.Context, to types.JID, text string) (string, error)
 	SendFile(ctx context.Context, to types.JID, f content.File) (string, error)
 	Download(ctx context.Context, ms []archive.Message, store func(m archive.Message, ext string, data []byte) error) error
+	Fetch(ctx context.Context, chat string, count int, before time.Time) (int, error)
 	Logout(ctx context.Context) error
 }
 
@@ -66,6 +67,7 @@ func commands() []command {
 		{"send", "<recipient> <text>", "send a message", (*App).send},
 		{"sendfile", "<recipient> <file> [caption]", "send a photo or a document", (*App).sendFile},
 		{"media", "<chat> [n]", "download the last n photos and files (default 10)", (*App).media},
+		{"fetch", "[-gap] <chat> [n]", "ask the phone for n older messages (default 50)", (*App).fetch},
 		{"logout", "", "remove the link; stored messages stay", (*App).logout},
 		{"version", "", "show the version", (*App).version},
 	}

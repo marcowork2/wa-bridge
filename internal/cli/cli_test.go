@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -53,6 +54,10 @@ func (f *fakeLink) Download(_ context.Context, ms []archive.Message, store func(
 		}
 	}
 	return f.call("download")
+}
+
+func (f *fakeLink) Fetch(_ context.Context, chat string, n int, before time.Time) (int, error) {
+	return n, f.call(fmt.Sprintf("fetch %s %d %v", chat, n, before.IsZero()))
 }
 
 func (f *fakeLink) Logout(context.Context) error { return f.call("logout") }
@@ -136,6 +141,24 @@ func TestOnline(t *testing.T) {
 		link = &fakeLink{err: errBroken}
 		if got := run(t, t.TempDir(), link, strings.Fields(args)...); got.code != exitFailure || !strings.Contains(got.err, "broken") {
 			t.Errorf("wa %s after a failure: %+v", args, got)
+		}
+	}
+}
+
+func TestFetch(t *testing.T) {
+	dir := fill(t)
+	for args, want := range map[string]string{
+		"fetch ada":        "fetch 1@s.whatsapp.net 50 true",
+		"fetch -gap ada 5": "fetch 1@s.whatsapp.net 5 false",
+	} {
+		link := &fakeLink{}
+		if got := run(t, dir, link, strings.Fields(args)...); got.code != exitOK || len(link.calls) != 1 || link.calls[0] != want {
+			t.Errorf("wa %s: %+v, calls %q", args, got, link.calls)
+		}
+	}
+	for args, code := range map[string]int{"fetch": exitUsage, "fetch ada x": exitUsage, "fetch zoe": exitFailure, "fetch ada": exitFailure} {
+		if got := run(t, dir, &fakeLink{err: errBroken}, strings.Fields(args)...); got.code != code {
+			t.Errorf("wa %s: %+v, want code %d", args, got, code)
 		}
 	}
 }
