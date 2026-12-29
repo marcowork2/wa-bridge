@@ -62,9 +62,9 @@ func commands() []command {
 	return []command{
 		{"login", "[-png file]", "link a phone with a QR code", (*App).login},
 		{"sync", "[-follow] [seconds]", "receive messages (default 60 seconds)", (*App).sync},
-		{"chats", "[text]", "list chats, latest first", (*App).chats},
-		{"read", "<chat> [n]", "show the last n messages (default 30)", (*App).read},
-		{"search", "[-chat chat] [-n number] <text>", "find messages (default the last 30)", (*App).search},
+		{"chats", "[-json] [text]", "list chats, latest first", (*App).chats},
+		{"read", "[-json] <chat> [n]", "show the last n messages (default 30)", (*App).read},
+		{"search", "[-json] [-chat chat] [-n number] <text>", "find messages (default the last 30)", (*App).search},
 		{"send", "<recipient> <text>", "send a message", (*App).send},
 		{"sendfile", "<recipient> <file> [caption]", "send a photo or a document", (*App).sendFile},
 		{"media", "<chat> [n]", "download the last n photos and files (default 10)", (*App).media},
