@@ -13,6 +13,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 
 	"github.com/marcowork2/wa-bridge/internal/archive"
+	"github.com/marcowork2/wa-bridge/internal/demo"
 	"github.com/marcowork2/wa-bridge/internal/safetext"
 )
 
@@ -24,6 +25,19 @@ func (a *App) version(_ context.Context, fs *flag.FlagSet, args []string) error 
 	}
 	a.printf("%s\n", a.Version)
 	return nil
+}
+
+func (a *App) demo(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	return a.withArchive(ctx, func(store *archive.Archive) error {
+		if err := demo.Fill(ctx, store); err != nil {
+			return err
+		}
+		a.printf("invented chats added; try: wa chats\n")
+		return nil
+	})
 }
 
 func (a *App) login(ctx context.Context, fs *flag.FlagSet, args []string) error {
