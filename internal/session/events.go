@@ -92,4 +92,11 @@ func (s *Session) storeHistory(ctx context.Context, e *events.HistorySync) {
 		}
 	}
 	s.logf("received history: %d messages", n)
+	if n == 0 {
+		return // names and settings arrive in deliveries of their own
+	}
+	select {
+	case s.history <- n:
+	default: // nobody asked for it
+	}
 }
