@@ -48,15 +48,22 @@ type SearchInput struct {
 
 type server struct{ archive *archive.Archive }
 
-// New builds the server.
-func New(version string, a *archive.Archive) *mcp.Server {
+// New builds the server. Without sending, it has no tool that can send.
+func New(version string, a *archive.Archive, sending *Sending) *mcp.Server {
 	s := &server{archive: a}
+	help := instructions
+	if sending != nil {
+		help += fmt.Sprintf(sendInstructions, sending.recipients())
+	}
 	srv := mcp.NewServer(&mcp.Implementation{Name: "wa-bridge", Version: version},
-		&mcp.ServerOptions{Instructions: instructions})
+		&mcp.ServerOptions{Instructions: help})
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true}
 	addTool(srv, "whatsapp_chats", "List WhatsApp chats, latest first.", readOnly, s.chats)
 	addTool(srv, "whatsapp_read", "Read the last messages of a WhatsApp chat.", readOnly, s.read)
 	addTool(srv, "whatsapp_search", "Search WhatsApp messages.", readOnly, s.search)
+	if sending != nil {
+		sending.add(srv)
+	}
 	return srv
 }
 
