@@ -175,3 +175,34 @@ func count(s string, fallback int) (int, error) {
 	}
 	return n, nil
 }
+
+func (a *App) fetch(ctx context.Context, fs *flag.FlagSet, args []string) error {
+	gap := fs.Bool("gap", false, "ask for the latest messages instead, to fill a gap")
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if fs.NArg() == 0 {
+		return usageError{"which chat?"}
+	}
+	const defaultMessages = 50
+	n, err := count(fs.Arg(1), defaultMessages)
+	if err != nil {
+		return err
+	}
+	var before time.Time
+	if *gap {
+		before = time.Now()
+	}
+	return a.withLink(ctx, func(link Link, store *archive.Archive) error {
+		chat, err := store.FindChat(ctx, fs.Arg(0))
+		if err != nil {
+			return err
+		}
+		got, err := link.Fetch(ctx, chat.JID, n, before)
+		if err != nil {
+			return err
+		}
+		a.printf("received %d messages\n", got)
+		return nil
+	})
+}
