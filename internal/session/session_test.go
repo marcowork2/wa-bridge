@@ -39,6 +39,7 @@ type fake struct {
 	handler whatsmeow.EventHandler
 	arrives []any
 	qr      []whatsmeow.QRChannelItem
+	answer  any  // the reply of the phone to a request for history
 	silent  bool // connects, but never logs in
 
 	onConnect func()
@@ -104,6 +105,18 @@ func (f *fake) Download(context.Context, whatsmeow.DownloadableMessage) ([]byte,
 	return []byte("data"), f.downloadErr
 }
 
+func (f *fake) SendPeerMessage(_ context.Context, m *waE2E.Message) (whatsmeow.SendResponse, error) {
+	f.sent = append(f.sent, m)
+	if f.answer != nil {
+		f.handler(f.answer)
+	}
+	return whatsmeow.SendResponse{}, f.sendErr
+}
+
+func (f *fake) BuildHistorySyncRequest(info *types.MessageInfo, _ int) *waE2E.Message {
+	return &waE2E.Message{Conversation: proto.String(info.ID + " " + info.Timestamp.UTC().Format(time.DateOnly))}
+}
+
 type fakeDevice struct{ linked bool }
 
 func (d fakeDevice) Self() (types.JID, bool) { return self, d.linked }
@@ -138,7 +151,7 @@ func setup(t *testing.T, f *fake, linked bool) (*Session, *archive.Archive, *byt
 	f.t = t
 	var log bytes.Buffer
 	s := New(f, fakeDevice{linked}, a, &log)
-	s.Grace, s.ConnectTimeout = 0, 0
+	s.Grace, s.AnswerTimeout, s.ConnectTimeout = 0, 20*time.Millisecond, 0
 	t.Cleanup(func() {
 		_ = a.Close()
 		if f.open != 0 {

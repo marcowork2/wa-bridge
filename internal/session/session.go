@@ -31,6 +31,8 @@ type Client interface {
 	ParseWebMessage(types.JID, *waWeb.WebMessageInfo) (*events.Message, error)
 	SendMessage(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
 	Download(context.Context, whatsmeow.DownloadableMessage) ([]byte, error)
+	SendPeerMessage(context.Context, *waE2E.Message) (whatsmeow.SendResponse, error)
+	BuildHistorySyncRequest(*types.MessageInfo, int) *waE2E.Message
 	Upload(context.Context, []byte, whatsmeow.MediaType) (whatsmeow.UploadResponse, error)
 }
 
@@ -47,6 +49,7 @@ var (
 	ErrNotLinked     = errors.New("no phone is linked yet; run: wa login")
 	ErrAlreadyLinked = errors.New("a phone is already linked; run: wa logout")
 	ErrLoggedOut     = errors.New("the phone removed this link; run: wa login")
+	ErrNoAnswer      = errors.New("the phone did not answer; open WhatsApp on it and try again")
 	ErrReplaced      = errors.New("another program took over this link; use it on one machine at a time")
 )
 
@@ -57,7 +60,8 @@ type Session struct {
 	archive *archive.Archive
 	log     io.Writer
 
-	ended chan error // why the server ended the connection
+	ended   chan error // why the server ended the connection
+	history chan int   // messages per history delivery
 
 	// ConnectTimeout limits the wait for a working connection.
 	ConnectTimeout time.Duration
@@ -65,14 +69,16 @@ type Session struct {
 	// that cannot decrypt a message asks for it again, and only the running
 	// program can answer that.
 	Grace time.Duration
+	// AnswerTimeout limits the wait for the phone when it is asked for history.
+	AnswerTimeout time.Duration
 }
 
 // New returns a session that writes its progress to log.
 func New(c Client, d Device, a *archive.Archive, log io.Writer) *Session {
 	s := &Session{
 		client: c, device: d, archive: a, log: log,
-		ended:          make(chan error, 1),
-		ConnectTimeout: 20 * time.Second, Grace: 2 * time.Second,
+		ended: make(chan error, 1), history: make(chan int, 64),
+		ConnectTimeout: 20 * time.Second, Grace: 2 * time.Second, AnswerTimeout: 40 * time.Second,
 	}
 	c.AddEventHandler(s.handle)
 	return s
