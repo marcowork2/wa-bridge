@@ -46,6 +46,15 @@ func (f *fakeLink) SendFile(_ context.Context, to types.JID, file content.File) 
 	return "ID2", f.call("file " + to.User + " " + file.Name + " " + file.Caption + " " + string(file.Data))
 }
 
+func (f *fakeLink) Download(_ context.Context, ms []archive.Message, store func(archive.Message, string, []byte) error) error {
+	for _, m := range ms {
+		if err := store(m, ".jpg", m.Raw); err != nil {
+			return err
+		}
+	}
+	return f.call("download")
+}
+
 func (f *fakeLink) Logout(context.Context) error { return f.call("logout") }
 
 type result struct {

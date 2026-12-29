@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/marcowork2/wa-bridge/internal/archive"
 )
 
 func TestSendFile(t *testing.T) {
@@ -46,6 +49,48 @@ func TestSendFileRefusesBeforeConnecting(t *testing.T) {
 		link := &fakeLink{}
 		if got := run(t, t.TempDir(), link, append([]string{"sendfile"}, args...)...); got.code == exitOK || !strings.Contains(got.err, want) || len(link.calls) != 0 {
 			t.Errorf("%s: %+v, calls %q", want, got, link.calls)
+		}
+	}
+}
+
+func TestMediaStaysInItsFolder(t *testing.T) {
+	dir := fill(t)
+	a, err := archive.Open(t.Context(), filepath.Join(dir, ArchiveFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Both the name of the chat and the ID of the message are hostile.
+	evil := archive.Message{ID: "../../../evil", Chat: "3@lid", Sender: "3@lid", PushName: "../..", Text: "[photo]", Raw: []byte("jpg"), Time: time.Unix(0, 0)}
+	if err := a.Save(t.Context(), evil); err != nil {
+		t.Fatal(err)
+	}
+	_ = a.Close()
+
+	for _, want := range []string{"saved ", "kept "} { // the second time nothing is overwritten
+		got := run(t, dir, &fakeLink{}, "media", "3@lid")
+		if got.code != exitOK || !strings.HasPrefix(got.out, want+filepath.Join(dir, "media", "3 lid")) {
+			t.Errorf("got %+v, want %s", got, want)
+		}
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "media", "3 lid", "*_evil.jpg"))
+	if err != nil || len(files) != 1 {
+		t.Fatalf("files = %v, %v", files, err)
+	}
+	if data, err := os.ReadFile(files[0]); err != nil || string(data) != "jpg" {
+		t.Errorf("content = %q, %v", data, err)
+	}
+}
+
+func TestMediaMistakes(t *testing.T) {
+	dir := fill(t)
+	for want, args := range map[string][]string{
+		"which chat?":     nil,
+		"positive number": {"ada", "x"},
+		"no chat matches": {"zoe"},
+		"no media":        {"ada"},
+	} {
+		if got := run(t, dir, &fakeLink{}, append([]string{"media"}, args...)...); got.code == exitOK || !strings.Contains(got.err, want) {
+			t.Errorf("%s: %+v", want, got)
 		}
 	}
 }
