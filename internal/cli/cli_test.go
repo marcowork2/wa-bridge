@@ -33,6 +33,10 @@ func (f *fakeLink) Login(_ context.Context, _ time.Duration, show func(string) e
 	return errors.Join(show("code"), f.call("login"))
 }
 
+func (f *fakeLink) LoginWithCode(_ context.Context, _ time.Duration, phone types.JID, show func(string) error) error {
+	return errors.Join(show("ABCD-EFGH"), f.call("login "+phone.User))
+}
+
 func (f *fakeLink) Sync(_ context.Context, d time.Duration) error {
 	return f.call("sync " + d.String())
 }
@@ -236,5 +240,23 @@ func TestBadDataFolder(t *testing.T) {
 	}
 	if got := run(t, file, nil, "chats"); got.code != exitFailure {
 		t.Errorf("got %+v", got)
+	}
+}
+
+func TestLoginWithPhone(t *testing.T) {
+	link := &fakeLink{}
+	got := run(t, t.TempDir(), link, "login", "-phone", "+31612345678")
+	if got.code != exitOK || !strings.Contains(got.out, "ABCD-EFGH") || len(link.calls) != 1 || link.calls[0] != "login 31612345678" {
+		t.Errorf("%+v, calls %q", got, link.calls)
+	}
+	for _, args := range [][]string{
+		{"login", "-phone", "0612345678"},
+		{"login", "-phone", "31612345678@s.whatsapp.net"},
+		{"login", "-phone", "+31612345678", "-png", "x.png"},
+	} {
+		link := &fakeLink{}
+		if got := run(t, t.TempDir(), link, args...); got.code != exitUsage || len(link.calls) != 0 {
+			t.Errorf("%q: %+v, calls %q", args, got, link.calls)
+		}
 	}
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/marcowork2/wa-bridge/internal/archive"
 	"github.com/marcowork2/wa-bridge/internal/demo"
 	"github.com/marcowork2/wa-bridge/internal/safetext"
+	"github.com/marcowork2/wa-bridge/internal/session"
 )
 
 const minute = "2006-01-02 15:04"
@@ -41,11 +42,24 @@ func (a *App) demo(ctx context.Context, fs *flag.FlagSet, args []string) error {
 }
 
 func (a *App) login(ctx context.Context, fs *flag.FlagSet, args []string) error {
-	png := fs.String("png", "", "also write the QR code to this file")
+	png := fs.String("png", "", "also write the QR code to this `file`")
+	phone := fs.String("phone", "", "show a code to type on the phone with this `number`, instead of a QR code")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
 	const history = 2 * time.Minute // the first delivery comes in parts
+	if *phone != "" {
+		if *png != "" {
+			return usageError{"-phone needs no QR code, so leave out -png"}
+		}
+		jid, err := session.ParseRecipient(*phone)
+		if err != nil || !strings.HasPrefix(*phone, "+") {
+			return usageError{fmt.Sprintf("%q is not a phone number; write it like +31612345678", *phone)}
+		}
+		return a.withLink(ctx, func(link Link, _ *archive.Archive) error {
+			return link.LoginWithCode(ctx, history, jid, a.showCode)
+		})
+	}
 	err := a.withLink(ctx, func(link Link, _ *archive.Archive) error {
 		return link.Login(ctx, history, func(code string) error { return a.showQR(code, *png) })
 	})
@@ -55,6 +69,11 @@ func (a *App) login(ctx context.Context, fs *flag.FlagSet, args []string) error 
 		}
 	}
 	return err
+}
+
+func (a *App) showCode(code string) error {
+	a.printf("Code: %s\nOn your phone: WhatsApp > Settings > Linked devices > Link a device > Link with phone number instead\n", code)
+	return nil
 }
 
 func (a *App) showQR(code, png string) error {
