@@ -28,6 +28,7 @@ type Client interface {
 	Disconnect()
 	Logout(context.Context) error
 	GetQRChannel(context.Context) (<-chan whatsmeow.QRChannelItem, error)
+	PairPhone(ctx context.Context, phone string, notify bool, kind whatsmeow.PairClientType, name string) (string, error)
 	ParseWebMessage(types.JID, *waWeb.WebMessageInfo) (*events.Message, error)
 	SendMessage(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
 	Download(context.Context, whatsmeow.DownloadableMessage) ([]byte, error)
@@ -92,6 +93,29 @@ func (s *Session) logf(format string, args ...any) {
 // Login links a phone. It calls show for every new QR code, and then receives
 // history for the given time.
 func (s *Session) Login(ctx context.Context, history time.Duration, show func(code string) error) error {
+	return s.login(ctx, history, show)
+}
+
+// LoginWithCode does the same with one code that the owner of the phone number
+// types on the phone.
+func (s *Session) LoginWithCode(ctx context.Context, history time.Duration, phone types.JID, show func(code string) error) error {
+	asked := false
+	return s.login(ctx, history, func(string) error {
+		if asked { // the server keeps sending QR codes; the first code stays valid
+			return nil
+		}
+		asked = true
+		// WhatsApp only accepts the name of a common browser and system here.
+		code, err := s.client.PairPhone(ctx, phone.User, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
+		if err != nil {
+			return fmt.Errorf("ask for a code: %w", err)
+		}
+		return show(code)
+	})
+}
+
+// login connects, calls onQR for every QR code and waits for the phone.
+func (s *Session) login(ctx context.Context, history time.Duration, onQR func(code string) error) error {
 	if _, ok := s.device.Self(); ok {
 		return ErrAlreadyLinked
 	}
@@ -106,8 +130,8 @@ func (s *Session) Login(ctx context.Context, history time.Duration, show func(co
 	for item := range codes {
 		switch item.Event {
 		case whatsmeow.QRChannelEventCode:
-			if err := show(item.Code); err != nil {
-				return fmt.Errorf("show the QR code: %w", err)
+			if err := onQR(item.Code); err != nil {
+				return fmt.Errorf("show the code: %w", err)
 			}
 		case whatsmeow.QRChannelSuccess.Event:
 			s.logf("linked; receiving history for %s", history)
@@ -121,7 +145,7 @@ func (s *Session) Login(ctx context.Context, history time.Duration, show func(co
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return errors.New("link the phone: no QR code was scanned")
+	return errors.New("link the phone: the code was not used in time")
 }
 
 // Sync receives messages for the given time, or until ctx ends when it is 0.
