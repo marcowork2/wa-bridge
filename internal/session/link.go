@@ -20,10 +20,29 @@ import (
 // LinkFile holds the keys of the link. Who has it can use the account.
 const LinkFile = "wa.db"
 
+// lockFile is locked while a program uses the link. It holds no data.
+const lockFile = "wa.lock"
+
 // Open returns a session for the link in dir, and a function that closes it.
-// It makes no connection yet. The level is that of the library's own log:
+// Only one program at a time can have it, others get ErrInUse. It makes no
+// connection yet. The level is that of the library's own log:
 // DEBUG, INFO, WARN or ERROR.
 func Open(ctx context.Context, dir string, a *archive.Archive, log io.Writer, level string) (*Session, func() error, error) {
+	unlock, err := sqlitefile.Lock(ctx, filepath.Join(dir, lockFile))
+	if errors.Is(err, sqlitefile.ErrLocked) {
+		return nil, nil, ErrInUse
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	s, closeLink, err := open(ctx, dir, a, log, level)
+	if err != nil {
+		return nil, nil, errors.Join(err, unlock())
+	}
+	return s, func() error { return errors.Join(closeLink(), unlock()) }, nil
+}
+
+func open(ctx context.Context, dir string, a *archive.Archive, log io.Writer, level string) (*Session, func() error, error) {
 	db, err := sqlitefile.Open(filepath.Join(dir, LinkFile))
 	if err != nil {
 		return nil, nil, err
