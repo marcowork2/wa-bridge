@@ -90,10 +90,20 @@ jobs:
       - name: Secrets in the whole history
         run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --no-banner .
 
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make image
+      - name: Use the image, read-only and without network
+        run: ./scripts/smoke.sh wa-bridge
+
   # The one check that branch rules need to require.
   quality-gate:
     if: always()
-    needs: [lint, workflows, test, platforms, fuzz, security]
+    needs: [lint, workflows, test, platforms, fuzz, security, container]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
