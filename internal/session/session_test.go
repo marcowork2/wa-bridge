@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -456,5 +458,31 @@ func TestLoggerFiltersAndCleans(t *testing.T) {
 	}
 	if newLogger(&out, "nonsense").level != levels["ERROR"] {
 		t.Error("an unknown level must be quiet")
+	}
+}
+
+func TestOpenRefusesASecondProgram(t *testing.T) {
+	dir := t.TempDir()
+	_, closeFirst, err := Open(t.Context(), dir, nil, io.Discard, "ERROR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Open(t.Context(), dir, nil, io.Discard, "ERROR"); !errors.Is(err, ErrInUse) {
+		t.Errorf("second program: %v", err)
+	}
+	if err := closeFirst(); err != nil {
+		t.Fatal(err)
+	}
+	// A failure after taking the lock must release it as well.
+	if err := os.Rename(filepath.Join(dir, LinkFile), filepath.Join(dir, "old")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, LinkFile), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, _, err := Open(t.Context(), dir, nil, io.Discard, "ERROR"); err == nil || errors.Is(err, ErrInUse) {
+			t.Errorf("a folder in place of the link: %v", err)
+		}
 	}
 }

@@ -50,6 +50,7 @@ var (
 	ErrAlreadyLinked = errors.New("a phone is already linked; run: wa logout")
 	ErrLoggedOut     = errors.New("the phone removed this link; run: wa login")
 	ErrNoAnswer      = errors.New("the phone did not answer; open WhatsApp on it and try again")
+	ErrInUse         = errors.New("another wa is using the link; wait until it is ready, or stop it")
 	ErrReplaced      = errors.New("another program took over this link; use it on one machine at a time")
 )
 
