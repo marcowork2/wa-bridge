@@ -139,11 +139,15 @@ Everything is in one folder, which only your user can open:
 | --- | --- |
 | `wa.db` | The keys of the link. **Who has this file can read and send as you** |
 | `messages.db` | Your messages |
+| `wa.lock` | Empty. Keeps two programs from using the link at the same time |
 | `media/` | Downloaded photos and files, one folder per chat |
 
 `wa help` shows where the folder is. `WA_DIR` moves it, and `WA_LOG=DEBUG` shows
-what the library does. Use a link on one machine at a time: WhatsApp delivers
-every message once per link.
+what the library does.
+
+WhatsApp delivers every message once per link. A second `wa` that needs the link
+therefore stops with an error; reading stored messages always works. The lock
+does not reach other machines, so never copy `wa.db` to use it in two places.
 
 The database is not encrypted, so rely on the encryption of your disk. The
 [threat model](docs/threat-model.md) says what is protected and what is not.
