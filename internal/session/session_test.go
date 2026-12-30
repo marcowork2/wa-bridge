@@ -46,10 +46,11 @@ type fake struct {
 
 	onConnect func()
 
-	connectErr, sendErr, uploadErr, downloadErr, qrErr error
+	connectErr, sendErr, uploadErr, downloadErr, qrErr, pairErr error
 
 	open      int
 	sent      []*waE2E.Message
+	paired    []string
 	loggedOut bool
 }
 
@@ -80,6 +81,11 @@ func (f *fake) GetQRChannel(context.Context) (<-chan whatsmeow.QRChannelItem, er
 	}
 	close(c)
 	return c, f.qrErr
+}
+
+func (f *fake) PairPhone(_ context.Context, phone string, _ bool, _ whatsmeow.PairClientType, _ string) (string, error) {
+	f.paired = append(f.paired, phone)
+	return "ABCD-EFGH", f.pairErr
 }
 
 func (f *fake) ParseWebMessage(chat types.JID, m *waWeb.WebMessageInfo) (*events.Message, error) {
@@ -323,7 +329,7 @@ func TestLogin(t *testing.T) {
 		"linked":     {f: &fake{}, linked: true, want: ErrAlreadyLinked.Error()},
 		"timeout":    {f: &fake{qr: []whatsmeow.QRChannelItem{code, whatsmeow.QRChannelTimeout}}, want: "timeout"},
 		"refused":    {f: &fake{qr: []whatsmeow.QRChannelItem{{Event: "error", Error: errBroken}}}, want: "broken"},
-		"closed":     {f: &fake{}, want: "no QR code was scanned"},
+		"closed":     {f: &fake{}, want: "not used in time"},
 		"no channel": {f: &fake{qrErr: errBroken}, want: "broken"},
 		"no network": {f: &fake{connectErr: errBroken}, want: "broken"},
 		"no screen":  {f: &fake{qr: []whatsmeow.QRChannelItem{code}}, showErr: errBroken, want: "broken"},
@@ -333,6 +339,30 @@ func TestLogin(t *testing.T) {
 		err := s.Login(t.Context(), time.Millisecond, func(c string) error { shown = c; return tc.showErr })
 		if tc.want == "" && (err != nil || shown != "qr") || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
 			t.Errorf("%s: shown %q, %v", name, shown, err)
+		}
+	}
+}
+
+func TestLoginWithCode(t *testing.T) {
+	code := whatsmeow.QRChannelItem{Event: "code", Code: "qr"}
+	for name, tc := range map[string]struct {
+		f    *fake
+		want string
+	}{
+		// The second QR code must not replace the code on the screen.
+		"success": {f: &fake{qr: []whatsmeow.QRChannelItem{code, code, whatsmeow.QRChannelSuccess}}},
+		"refused": {f: &fake{qr: []whatsmeow.QRChannelItem{code}, pairErr: errBroken}, want: "ask for a code: broken"},
+		"timeout": {f: &fake{qr: []whatsmeow.QRChannelItem{code, whatsmeow.QRChannelTimeout}}, want: "timeout"},
+	} {
+		s, _, _ := setup(t, tc.f, false)
+		var shown []string
+		err := s.LoginWithCode(t.Context(), time.Millisecond, ada, func(c string) error { shown = append(shown, c); return nil })
+		if tc.want == "" && (err != nil || !slices.Equal(shown, []string{"ABCD-EFGH"})) ||
+			tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%s: shown %q, %v", name, shown, err)
+		}
+		if !slices.Equal(tc.f.paired, []string{ada.User}) {
+			t.Errorf("%s: asked for %q", name, tc.f.paired)
 		}
 	}
 }
