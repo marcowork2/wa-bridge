@@ -22,7 +22,7 @@ func Open(path string) (*sql.DB, error) {
 	if err := f.Close(); err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
-	if err := os.Chmod(path, 0o600); err != nil {
+	if err := os.Chmod(path, 0o600); err != nil { //nolint:gosec // the path comes from the owner of the data
 		return nil, fmt.Errorf("protect database: %w", err)
 	}
 	db, err := sql.Open("sqlite", dsn(path))
