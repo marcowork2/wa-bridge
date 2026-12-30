@@ -28,7 +28,12 @@ wa read Sailing   # read one of them, offline
 ```
 
 No Go? The [releases](https://github.com/marcowork2/wa-bridge/releases) have
-binaries for Linux, macOS and Windows.
+binaries for Linux, macOS and Windows. There is a container image too, which
+keeps its data in a volume:
+
+```bash
+alias wa='docker run --rm -it -v wa-data:/data ghcr.io/marcowork2/wa-bridge'
+```
 
 ### Try it without WhatsApp
 
@@ -169,6 +174,7 @@ Every change starts as a story and passes one required check, `quality-gate`:
 | Tests on macOS and Windows | GitHub Actions matrix |
 | Fuzzing of everything that cleans text from strangers | Go fuzzing |
 | Known vulnerabilities, secrets in the history | govulncheck, gitleaks |
+| The container works read-only and without network | `scripts/smoke.sh` |
 | Workflow correctness and security | actionlint, zizmor |
 
 The tests play WhatsApp themselves, so they need no account and no network. See
