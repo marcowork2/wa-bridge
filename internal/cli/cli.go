@@ -34,6 +34,7 @@ const (
 // Link is what the commands need from a WhatsApp session.
 type Link interface {
 	Login(ctx context.Context, history time.Duration, show func(code string) error) error
+	LoginWithCode(ctx context.Context, history time.Duration, phone types.JID, show func(code string) error) error
 	Sync(ctx context.Context, d time.Duration) error
 	Recipient(to string) (types.JID, error)
 	SendText(ctx context.Context, to types.JID, text string) (string, error)
@@ -63,7 +64,7 @@ type command struct {
 
 func commands() []command {
 	return []command{
-		{"login", "[-png file]", "link a phone with a QR code", (*App).login},
+		{"login", "[-png file | -phone number]", "link a phone with a QR code or a typed code", (*App).login},
 		{"sync", "[-follow] [seconds]", "receive messages (default 60 seconds)", (*App).sync},
 		{"chats", "[-json] [text]", "list chats, latest first", (*App).chats},
 		{"read", "[-json] <chat> [n]", "show the last n messages (default 30)", (*App).read},
