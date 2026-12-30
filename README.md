@@ -65,6 +65,7 @@ A test runs these commands and compares the output with this page.
 | Command | What it does |
 | --- | --- |
 | `wa login [-png file]` | Link a phone with a QR code |
+| `wa login -phone +31612345678` | Link with a code that you type on the phone, for a machine without a good screen |
 | `wa sync [-follow] [seconds]` | Receive messages, for a minute or until you stop it |
 | `wa chats [-json] [text]` | List chats, latest first |
 | `wa read [-json] <chat> [n]` | Show the last messages of a chat |
