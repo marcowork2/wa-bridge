@@ -1,7 +1,7 @@
 MIN_COVERAGE := 90.0
 FUZZTIME     ?= 20s
 
-.PHONY: all check build install lint test cover fuzz vuln clean
+.PHONY: all check build install lint test cover fuzz vuln image smoke clean
 all: check build
 
 check: lint cover vuln ## everything a pull request must pass, except fuzzing
@@ -28,6 +28,12 @@ fuzz:
 
 vuln:
 	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+image:
+	docker build -t wa-bridge .
+
+smoke: image ## use the image as a user would
+	./scripts/smoke.sh wa-bridge
 
 clean:
 	rm -rf bin dist coverage.out
